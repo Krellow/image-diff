@@ -53,7 +53,7 @@
   #modes button.on { background:var(--acc); color:var(--accfg); box-shadow:0 1px 8px #0004; }
 
   /* ---------- options bar ---------- */
-  #optbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; padding:10px 20px 4px; }
+  #optbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 20px; padding:10px 20px 4px; }
   body.empty #optbar, body.empty #statusbar { display:none; }
   .opt { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; color:var(--dim); font-size:13px; }
   label.chk { white-space:nowrap; }
@@ -62,7 +62,8 @@
   .pill button { border:0; background:transparent; padding:4px 9px; border-radius:7px; }
   .pill button:hover { background:var(--surface3); }
   .pill button:disabled { background:transparent; }
-  .zoomgrp { margin-left:auto; }
+  #offLbl { font-size:13px; padding:0 8px; color:var(--fg); font-variant-numeric:tabular-nums; }
+  #offLbl:empty { display:none; }
 
   /* ---------- hero + drop zones ---------- */
   #hero { display:none; text-align:center; padding:34px 20px 0; }
@@ -71,7 +72,7 @@
   #hero p { margin:0 auto; max-width:600px; color:var(--dim); font-size:15px; }
   #hero .chips { margin-top:14px; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
   #hero .chips span { font-size:12px; color:var(--dim); border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:3px 11px; }
-  #slots { display:flex; gap:10px; padding:10px 20px 0; }
+  #slots { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; padding:10px 20px 0; }
   #slots.big { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:20px; padding:26px 20px 28px; min-height:300px; }
   .slot { position:relative; display:flex; align-items:center; gap:9px; min-width:0; max-width:50%; padding:6px 12px; border:1px solid var(--line); border-radius:10px;
           background:var(--surface); color:var(--fg); cursor:pointer; transition:border-color .15s, background .15s; overflow:hidden; }
@@ -118,7 +119,7 @@
   #fadeBar { left:0; right:0; top:auto; bottom:0; height:6px; background:#0009; display:none; }
   #fadeFill { left:0; top:0; bottom:0; width:50%; background:var(--acc); }
   #fadeTag { left:50%; bottom:12px; top:auto; transform:translateX(-50%); display:none; }
-  .content { position:absolute; left:0; top:0; transform-origin:0 0; --z:1; }
+  .content { position:absolute; left:0; top:0; transform-origin:0 0; --z:1; overflow:hidden; }
   .content.pix img, .content.pix canvas { image-rendering:pixelated; }
   .content > * { position:absolute; display:block; pointer-events:none; }
   .content > img, .content > canvas { left:0; top:0; width:100%; height:100%; }
@@ -211,6 +212,11 @@
 </div>
 
 <div id="optbar">
+  <div class="pill" title="Detect a small shift of B relative to A and move B to match (translation only)">
+    <button id="align"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/><circle cx="12" cy="12" r="2"/></svg>Auto-align</button>
+    <span id="offLbl"></span>
+    <button id="alignReset" hidden>Reset</button>
+  </div>
   <div class="opt" id="blendOpts" style="display:none">
     <span>Boost</span> <input type="range" id="boost" min="1" max="30" value="8"><span class="val" id="boostV">8×</span>
   </div>
@@ -294,7 +300,7 @@
   const info = $('#info');
   const tagA = $('#tagA'), tagB = $('#tagB'), tagB2 = $('#tagB2'), bar = $('#bar'), knob = $('#knob'), slotsEl = $('#slots');
   const state = { A:null, B:null, mode:'slider', pos:50, blinkB:false, urls:{A:null,B:null},
-                  fade:50, z:1, tx:0, ty:0, baseInfo:'' };
+                  fade:50, z:1, tx:0, ty:0, baseInfo:'', off:{x:0,y:0} };
   const shown = () => views.classList.contains('show');
 
   /* ================= loading ================= */
@@ -650,14 +656,15 @@
     const tick = () => new Promise(r => setTimeout(r, 0));
     const ease = p => p * p * (3 - 2 * p);
     const slider = o.type === 'slider';
-    const pixels = im => { ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H); ctx.drawImage(im, 0, 0, W, H); return ctx.getImageData(0, 0, W, H).data; };
-    const fadePixels = p => { ctx.globalAlpha = 1; ctx.drawImage(B.img, 0, 0, W, H); ctx.globalAlpha = 1 - p; ctx.drawImage(A.img, 0, 0, W, H); ctx.globalAlpha = 1; return ctx.getImageData(0, 0, W, H).data; };
+    const drawB = () => { ctx.globalAlpha = 1; ctx.drawImage(A.img, 0, 0, W, H); ctx.drawImage(B.img, state.off.x * W / A.w, state.off.y * H / A.h, W, H); };   // A underneath: strips exposed by the shift match A
+    const pixels = isB => { ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H); if (isB) drawB(); else ctx.drawImage(A.img, 0, 0, W, H); return ctx.getImageData(0, 0, W, H).data; };
+    const fadePixels = p => { drawB(); ctx.globalAlpha = 1 - p; ctx.drawImage(A.img, 0, 0, W, H); ctx.globalAlpha = 1; return ctx.getImageData(0, 0, W, H).data; };
 
     status('Building colour palette…'); await tick();
     const hist = new Uint32Array(262144), step = Math.max(1, Math.floor(W * H / 700000));
     const addHist = d => { for (let i = 0; i < d.length; i += 4 * step) hist[K6(d[i], d[i+1], d[i+2])]++; };
     let dA, dB;
-    if (slider) { dA = pixels(A.img); dB = pixels(B.img); addHist(dA); addHist(dB); }
+    if (slider) { dA = pixels(false); dB = pixels(true); addHist(dA); addHist(dB); }
     else for (const p of [0, 0.25, 0.5, 0.75, 1]) addHist(fadePixels(p));
     const { pal, n } = buildPalette(hist, 254);
     const quant = makeQuantizer(pal, n, o.dither, W, H);
@@ -743,7 +750,7 @@
     const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const ease = p => p * p * (3 - 2 * p), lw = Math.max(2, Math.round(W / 300));
     const draw = p => {                                                          // p: 0 = A, 1 = B
-      ctx.globalAlpha = 1; ctx.drawImage(B.img, 0, 0, W, H);
+      ctx.globalAlpha = 1; ctx.drawImage(A.img, 0, 0, W, H); ctx.drawImage(B.img, state.off.x * W / A.w, state.off.y * H / A.h, W, H);
       if (o.type === 'fade') { ctx.globalAlpha = 1 - p; ctx.drawImage(A.img, 0, 0, W, H); ctx.globalAlpha = 1; return; }
       const x = Math.round((1 - p) * W);
       if (x > 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, x, H); ctx.clip(); ctx.drawImage(A.img, 0, 0, W, H); ctx.restore(); }
@@ -833,6 +840,71 @@
     gifBusy = false; $('#gGo').disabled = false;
   };
 
+  /* ================= auto-align (translation only) ================= */
+  function applyOff() {
+    const { x, y } = state.off;
+    for (const i of [imgB, imgB2]) { i.style.left = x + 'px'; i.style.top = y + 'px'; }
+    $('#offLbl').textContent = x || y ? `B moved ${x >= 0 ? '+' : '−'}${Math.abs(x)}, ${y >= 0 ? '+' : '−'}${Math.abs(y)} px` : '';
+    $('#alignReset').hidden = !(x || y);
+  }
+  function grayOf(img, w, h) {                                                   // luminance, composited on white
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data, o = new Uint8Array(w * h);
+    for (let i = 0, p = 0; p < o.length; p++, i += 4) o[p] = (d[i] * 77 + d[i+1] * 151 + d[i+2] * 28) >> 8;
+    return o;
+  }
+  function half(g, w, h) {
+    const w2 = Math.max(1, w >> 1), h2 = Math.max(1, h >> 1), o = new Uint8Array(w2 * h2);
+    for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) {
+      const x1 = Math.min(w - 1, 2 * x + 1), y1 = Math.min(h - 1, 2 * y + 1);
+      o[y * w2 + x] = (g[2*y*w + 2*x] + g[2*y*w + x1] + g[y1*w + 2*x] + g[y1*w + x1] + 2) >> 2;
+    }
+    return { g: o, w: w2, h: h2 };
+  }
+  // mean absolute difference between B(x,y) and A(x+ox, y+oy) over the overlap; Infinity if the overlap is too small
+  function sad(Ag, Bg, w, h, ox, oy) {
+    const x0 = Math.max(0, -ox), x1 = Math.min(w, w - ox), y0 = Math.max(0, -oy), y1 = Math.min(h, h - oy);
+    if (x1 <= x0 || y1 <= y0 || (x1 - x0) * (y1 - y0) < 0.4 * w * h) return Infinity;
+    let s = 0;
+    for (let y = y0; y < y1; y++) {
+      let a = (y + oy) * w + x0 + ox, b = y * w + x0;
+      for (let x = x0; x < x1; x++, a++, b++) { const d = Ag[a] - Bg[b]; s += d < 0 ? -d : d; }
+    }
+    return s / ((x1 - x0) * (y1 - y0));
+  }
+  function findOffset(A, B) {
+    const W = A.w, H = A.h;
+    const pa = [{ g: grayOf(A.img, W, H), w: W, h: H }], pb = [{ g: grayOf(B.img, W, H), w: W, h: H }];   // B is stretched to A's size, as in the viewer
+    while (Math.max(pa[pa.length-1].w, pa[pa.length-1].h) > 64) { const a = pa[pa.length-1], b = pb[pb.length-1]; pa.push(half(a.g, a.w, a.h)); pb.push(half(b.g, b.w, b.h)); }
+    let cx = 0, cy = 0;
+    for (let L = pa.length - 1; L >= 0; L--) {
+      const a = pa[L], b = pb[L], R = L === pa.length - 1 ? Math.ceil(Math.max(a.w, a.h) * 0.3) : 2;
+      if (L < pa.length - 1) { cx *= 2; cy *= 2; }
+      let best = Infinity, bx = cx, by = cy;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+        const sc = sad(a.g, b.g, a.w, a.h, cx + dx, cy + dy) + 1e-4 * (Math.abs(cx + dx) + Math.abs(cy + dy));   // tiny pull towards 0 breaks ties
+        if (sc < best) { best = sc; bx = cx + dx; by = cy + dy; }
+      }
+      cx = bx; cy = by;
+    }
+    return { x: cx, y: cy, score: sad(pa[0].g, pb[0].g, W, H, cx, cy), base: sad(pa[0].g, pb[0].g, W, H, 0, 0) };
+  }
+  let aligning = false;
+  $('#align').onclick = () => {
+    if (aligning || !(state.A && state.B)) return;
+    aligning = true; const btn = $('#align'), lbl = $('#offLbl'); btn.disabled = true; lbl.textContent = 'Aligning…';
+    setTimeout(() => {
+      try {
+        const r = findOffset(state.A, state.B);
+        if ((r.x || r.y) && r.score < r.base * 0.97) { state.off = { x: r.x, y: r.y }; applyOff(); }
+        else { state.off = { x: 0, y: 0 }; applyOff(); lbl.textContent = 'Already aligned (no better match found)'; setTimeout(() => { if (!state.off.x && !state.off.y) lbl.textContent = ''; }, 2500); }
+      } catch (e) { lbl.textContent = 'Align failed: ' + e.message; }
+      btn.disabled = false; aligning = false;
+    }, 30);
+  };
+  $('#alignReset').onclick = () => { state.off = { x: 0, y: 0 }; applyOff(); };
+
   /* ================= refresh ================= */
   function refresh() {
     slotUI();
@@ -845,6 +917,7 @@
       return;
     }
     imgA.src = A.url; imgB.src = B.url; imgB2.src = B.url;
+    state.off = { x:0, y:0 }; applyOff();
     for (const c of [content, content2]) { c.style.width = A.w + 'px'; c.style.height = A.h + 'px'; }
     views.classList.add('show');
     $('#modeHelp').style.display = '';

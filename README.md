@@ -15,7 +15,7 @@ A single-file, offline image comparison tool. No dependencies, no uploads: every
 Save the slider sweep or fade as an animated **GIF** (error-diffusion dithering, optimised palette) or **MP4** (H.264, needs a browser with WebCodecs), with 1×–4× repeat.
 
 ## Also
-Zoom and pan, light/dark theme, paste images with Ctrl+V, keyboard shortcuts (`?` button).
+**Auto-align** detects a small shift of B relative to A (translation only) and moves B to match, so Difference shows real changes instead of edge noise. Zoom and pan, light/dark theme, paste images with Ctrl+V, keyboard shortcuts (`?` button).
 
 ## Usage
 Open `index.html` in any modern browser, or serve it from any static host. Drop, paste or pick two images.
