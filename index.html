@@ -232,6 +232,20 @@
       c.classList.toggle('pix', state.z >= 2);
     }
     $('#zoomTag').textContent = Math.round(state.z * 100) + '%';
+    updFadeBar();
+  }
+  // keep the fade progress line exactly under the image (clipped to the visible pane)
+  function updFadeBar() {
+    const A = state.A; if (!A || state.mode !== 'fade') return;
+    const vw = view.clientWidth, vh = view.clientHeight;
+    const x0 = state.tx, x1 = state.tx + A.w * state.z, y1 = state.ty + A.h * state.z;
+    const L = Math.max(0, Math.min(vw, x0)), R = Math.max(0, Math.min(vw, x1));
+    const F = Math.max(L, Math.min(R, x0 + (x1 - x0) * state.fade / 100));
+    const Y = Math.max(5, Math.min(vh, y1));
+    const bar = $('#fadeBar'), tag = $('#fadeTag');
+    Object.assign(bar.style, { left: L + 'px', right: 'auto', width: (R - L) + 'px', top: (Y - 5) + 'px', bottom: 'auto' });
+    $('#fadeFill').style.width = (F - L) + 'px';
+    Object.assign(tag.style, { left: (L + R) / 2 + 'px', top: (Y - 13) + 'px', bottom: 'auto', transform: 'translate(-50%,-100%)' });
   }
   function fit() {
     const A = state.A; if (!A || !shown()) return;
@@ -259,7 +273,7 @@
   }
   function setFade(v) {
     state.fade = v = Math.max(0, Math.min(100, v));
-    $('#fadeFill').style.width = v + '%';
+    updFadeBar();
     $('#fadeTag').textContent = v < 1 ? 'A only' : v > 99 ? 'B only' : `${Math.round(100 - v)}% A · ${Math.round(v)}% B`;
     if (state.mode === 'fade') imgA.style.opacity = 1 - v / 100;
   }
@@ -268,6 +282,7 @@
     document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     $('#blendOpts').style.display = m === 'blend' ? 'flex' : 'none';
     $('#fadeBar').style.display = $('#fadeTag').style.display = m === 'fade' ? 'block' : 'none';
+    updFadeBar();
     views.classList.toggle('split', split);
     bar.style.display = m === 'slider' ? 'block' : 'none';
     knob.style.display = m === 'slider' ? 'flex' : 'none';
