@@ -20,32 +20,57 @@
   input[type=range] { accent-color:var(--acc); width:110px; }
   label.chk { display:flex; gap:5px; align-items:center; cursor:pointer; color:var(--dim); }
   label.chk input { accent-color:var(--acc); }
+
+  /* ---- drop zones: large when empty, compact bar once both images are loaded ---- */
   #slots { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:10px 16px 0; }
-  .slot { border:2px dashed var(--line); border-radius:8px; padding:8px; text-align:center; color:var(--dim); cursor:pointer; transition:.15s; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .slot.over { border-color:var(--acc); color:var(--fg); }
+  #slots.big { flex:1; padding:16px; min-height:300px; gap:16px; }
+  .slot { position:relative; border:2px dashed var(--line); border-radius:8px; color:var(--dim); cursor:pointer; transition:.15s; overflow:hidden;
+    padding:8px; text-align:center; white-space:nowrap; text-overflow:ellipsis; }
+  .slot.over { border-color:var(--acc); color:var(--fg); background:#1b2230; }
   .slot.has { border-style:solid; color:var(--fg); }
+  .slot .ph, .slot .th { display:none; }
+  #slots.big .slot { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; border-radius:14px; background:#181b20; padding:20px; white-space:normal; }
+  #slots.big .slot:hover { border-color:var(--acc); }
+  #slots.big .slot:not(.has) .ph { display:flex; }
+  #slots.big .slot:not(.has) .lbl { display:none; }
+  #slots.big .slot.has .th { display:block; }
+  .ph { flex-direction:column; align-items:center; gap:6px; }
+  .ph svg { width:34px; height:34px; opacity:.8; margin-bottom:4px; }
+  .ph .who { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--acc); }
+  .ph b { color:var(--fg); font-size:16px; }
+  .ph .fmt { font-size:13px; }
+  .ph .browse { margin-top:8px; display:inline-flex; gap:6px; align-items:center; padding:6px 12px; border:1px solid var(--line); border-radius:6px; color:var(--fg); }
+  .slot:hover .browse { border-color:var(--acc); }
+  .th { max-width:100%; max-height:calc(100% - 44px); min-height:0; object-fit:contain; border-radius:6px; background:repeating-conic-gradient(#2a2d33 0 25%, #202328 0 50%) 0 0/16px 16px; }
+
   #info { padding:6px 16px; color:var(--dim); min-height:30px; }
   #info b { color:var(--fg); font-weight:600; }
   #info .warn { color:#ffb454; }
-  #view { position:relative; flex:1; min-height:280px; margin:0 16px; overflow:hidden; border:1px solid var(--line); border-radius:8px;
-    background:repeating-conic-gradient(#2a2d33 0 25%, #202328 0 50%) 0 0/16px 16px; touch-action:none; user-select:none; visibility:hidden; }
-  #view.show { visibility:visible; }
-  #view.pan { cursor:grab; } #view.panning { cursor:grabbing; } #view.slide { cursor:ew-resize; }
-  #content { position:absolute; left:0; top:0; transform-origin:0 0; --z:1; }
-  #content.pix img, #content.pix canvas { image-rendering:pixelated; }
-  #content > * { position:absolute; display:block; pointer-events:none; }
-  #content > img, #content > canvas { left:0; top:0; width:100%; height:100%; }
+  #modeHelp { padding:0 16px 8px; color:var(--dim); font-size:13px; }
+  #modeHelp b { color:var(--fg); font-weight:600; }
+
+  /* ---- viewer (one pane, or two synced panes in split mode) ---- */
+  #views { display:none; flex:1; min-height:280px; margin:0 16px; gap:10px; }
+  #views.show { display:flex; }
+  .view { position:relative; flex:1; min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:8px;
+    background:repeating-conic-gradient(#2a2d33 0 25%, #202328 0 50%) 0 0/16px 16px; touch-action:none; user-select:none; }
+  #view2 { display:none; }
+  #views.split #view2 { display:block; }
+  #views.pan .view { cursor:grab; } #views.panning .view { cursor:grabbing; } #views.slide .view { cursor:ew-resize; }
+  .content { position:absolute; left:0; top:0; transform-origin:0 0; --z:1; }
+  .content.pix img, .content.pix canvas { image-rendering:pixelated; }
+  .content > * { position:absolute; display:block; pointer-events:none; }
+  .content > img, .content > canvas { left:0; top:0; width:100%; height:100%; }
   #diffCv { display:none; }
   #bar { top:0; bottom:0; left:50%; width:calc(2px / var(--z)); transform:translateX(-50%); background:#fff; box-shadow:0 0 0 calc(1px / var(--z)) #0008; }
   #knob { top:50%; left:50%; width:34px; height:34px; transform:translate(-50%,-50%) scale(calc(1 / var(--z))); border-radius:50%; background:#fff; color:#222;
     display:flex; align-items:center; justify-content:center; font-weight:700; box-shadow:0 2px 8px #0008; }
-  #modeHelp { padding:0 16px 8px; color:var(--dim); font-size:13px; }
-  #modeHelp b { color:var(--fg); font-weight:600; }
-  #boxes { inset:0; }
+  .boxes { inset:0; }
   .box { position:absolute; border:calc(2px / var(--z)) solid #ffd400; box-shadow:0 0 0 calc(1px / var(--z)) #000a; }
   .box.cur { border-color:#00e5ff; background:#00e5ff22; }
   .tag { top:8px; background:#000a; padding:2px 8px; border-radius:4px; font-size:12px; position:absolute; pointer-events:none; }
-  #tagA { left:8px; } #tagB { right:8px; } #zoomTag { left:50%; transform:translateX(-50%); }
+  #tagA { left:8px; } #tagB, #tagB2 { right:8px; } #zoomTag { left:50%; transform:translateX(-50%); }
+  #tagB2 { left:8px; right:auto; }
   .hint { color:var(--dim); font-size:12px; padding:6px 16px 10px; text-align:center; }
 </style>
 </head>
@@ -54,9 +79,14 @@
   <h1>Image Diff</h1>
   <div class="group" id="modes">
     <button data-m="slider" class="on">Slider</button>
+    <button data-m="split">Split</button>
+    <button data-m="fade">Fade</button>
+    <button data-m="blink">Blink</button>
     <button data-m="blend">Difference blend</button>
     <button data-m="diff">Pixel diff</button>
-    <button data-m="blink">Blink</button>
+  </div>
+  <div class="group sep" id="fadeOpts" style="display:none">
+    A <input type="range" id="fade" min="0" max="100" value="50"> B <span id="fadeV" style="min-width:38px">50%</span>
   </div>
   <div class="group sep" id="diffOpts">
     <span title="Higher = flags smaller colour changes. Lower = only big changes count.">Sensitivity</span>
@@ -86,36 +116,63 @@
   </div>
 </header>
 
-<div id="slots">
-  <div class="slot" id="slotA" data-s="A">A (before) — click, drop or paste an image<input type="file" accept="image/*" hidden></div>
-  <div class="slot" id="slotB" data-s="B">B (after) — click, drop or paste an image<input type="file" accept="image/*" hidden></div>
+<div id="slots" class="big">
+  <div class="slot" id="slotA" data-s="A">
+    <div class="ph">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      <span class="who">A · before</span><b>Drop image here</b><span class="fmt">jpg, png, webp, gif, avif · or paste (Ctrl+V)</span>
+      <span class="browse"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" style="width:16px;height:16px;margin:0;opacity:1"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Browse</span>
+    </div>
+    <img class="th" alt=""><span class="lbl"></span>
+    <input type="file" accept="image/*" multiple hidden>
+  </div>
+  <div class="slot" id="slotB" data-s="B">
+    <div class="ph">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      <span class="who">B · after</span><b>Drop image here</b><span class="fmt">jpg, png, webp, gif, avif · or paste (Ctrl+V)</span>
+      <span class="browse"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" style="width:16px;height:16px;margin:0;opacity:1"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Browse</span>
+    </div>
+    <img class="th" alt=""><span class="lbl"></span>
+    <input type="file" accept="image/*" multiple hidden>
+  </div>
 </div>
 <div id="info"></div>
 <div id="modeHelp"></div>
 
-<div id="view">
-  <div id="content">
-    <img id="imgB" alt="B">
-    <img id="imgA" alt="A">
-    <canvas id="diffCv"></canvas>
-    <div id="boxes"></div>
-    <div id="bar"></div>
-    <div id="knob">⇄</div>
+<div id="views">
+  <div class="view" id="view">
+    <div class="content" id="content">
+      <img id="imgB" alt="B">
+      <img id="imgA" alt="A">
+      <canvas id="diffCv"></canvas>
+      <div class="boxes" id="boxes"></div>
+      <div id="bar"></div>
+      <div id="knob">⇄</div>
+    </div>
+    <div class="tag" id="tagA">A</div>
+    <div class="tag" id="tagB">B</div>
+    <div class="tag" id="zoomTag">100%</div>
   </div>
-  <div class="tag" id="tagA">A</div>
-  <div class="tag" id="tagB">B</div>
-  <div class="tag" id="zoomTag">100%</div>
+  <div class="view" id="view2">
+    <div class="content" id="content2">
+      <img id="imgB2" alt="B">
+      <div class="boxes" id="boxes2"></div>
+    </div>
+    <div class="tag" id="tagB2">B</div>
+  </div>
 </div>
-<div class="hint">Wheel = zoom · drag = move slider (or pan in other modes) · Space/Shift/middle-drag = pan · ← → slider · N / P regions · hold B = blink · F fit · 1 = 100% · Ctrl+V paste · runs fully offline</div>
+<div class="hint">Wheel = zoom · drag = move slider (or pan in other modes) · Space/Shift/middle-drag = pan · ← → slider/fade · N / P regions · hold B = blink · F fit · 1 = 100% · Ctrl+V paste · runs fully offline</div>
 
 <script>
 (() => {
   const $ = s => document.querySelector(s);
-  const view = $('#view'), content = $('#content'), imgA = $('#imgA'), imgB = $('#imgB');
-  const diffCv = $('#diffCv'), boxesEl = $('#boxes'), info = $('#info'), thr = $('#thr');
-  const tagA = $('#tagA'), tagB = $('#tagB'), bar = $('#bar'), knob = $('#knob');
+  const views = $('#views'), view = $('#view'), view2 = $('#view2');
+  const content = $('#content'), content2 = $('#content2'), imgA = $('#imgA'), imgB = $('#imgB'), imgB2 = $('#imgB2');
+  const diffCv = $('#diffCv'), boxesEl = $('#boxes'), boxesEl2 = $('#boxes2'), info = $('#info'), thr = $('#thr');
+  const tagA = $('#tagA'), tagB = $('#tagB'), tagB2 = $('#tagB2'), bar = $('#bar'), knob = $('#knob'), slotsEl = $('#slots');
   const state = { A:null, B:null, mode:'slider', pos:50, blinkB:false, urls:{A:null,B:null},
                   z:1, tx:0, ty:0, regions:[], cur:-1, baseInfo:'', stats:null, hasDiff:false };
+  const shown = () => views.classList.contains('show');
 
   /* ================= loading ================= */
   function load(which, file) {
@@ -131,39 +188,43 @@
     for (const k of ['A','B']) {
       const el = $('#slot'+k), d = state[k];
       el.classList.toggle('has', !!d);
-      el.firstChild.textContent = d ? `${k}: ${d.name} (${d.w}×${d.h})` : `${k} (${k==='A'?'before':'after'}) — click, drop or paste an image`;
+      el.querySelector('.lbl').textContent = d ? `${k}: ${d.name} (${d.w}×${d.h})` : '';
+      const th = el.querySelector('.th'); if (d) th.src = d.url; else th.removeAttribute('src');
     }
+    slotsEl.classList.toggle('big', !(state.A && state.B));
+  }
+  function dropFiles(k, list) {
+    const f = [...list].filter(f => f.type.startsWith('image/'));
+    if (f[0]) load(k, f[0]);
+    if (f[1]) load(k === 'A' ? 'B' : 'A', f[1]);
   }
   document.querySelectorAll('.slot').forEach(el => {
     const input = el.querySelector('input'), k = el.dataset.s;
     el.addEventListener('click', () => input.click());
-    input.addEventListener('change', () => { load(k, input.files[0]); input.value=''; });
+    input.addEventListener('change', () => { dropFiles(k, input.files); input.value = ''; });
     el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('over'); });
     el.addEventListener('dragleave', () => el.classList.remove('over'));
-    el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('over'); load(k, e.dataTransfer.files[0]); });
+    el.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); el.classList.remove('over'); dropFiles(k, e.dataTransfer.files); });
   });
   addEventListener('dragover', e => e.preventDefault());
-  addEventListener('drop', e => {
-    if (e.target.closest && e.target.closest('.slot')) return;
-    e.preventDefault();
-    const f = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/'));
-    if (f[0]) load('A', f[0]); if (f[1]) load('B', f[1]);
-  });
+  addEventListener('drop', e => { e.preventDefault(); dropFiles('A', e.dataTransfer.files); });
   addEventListener('paste', e => {
     const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
     if (f) load(state.A ? 'B' : 'A', f);
   });
 
-  /* ================= view transform ================= */
+  /* ================= view transform (shared by both panes) ================= */
   const clampZ = z => Math.max(0.02, Math.min(64, z));
   function applyT() {
-    content.style.transform = `translate(${state.tx}px,${state.ty}px) scale(${state.z})`;
-    content.style.setProperty('--z', state.z);
-    content.classList.toggle('pix', state.z >= 2);
+    for (const c of [content, content2]) {
+      c.style.transform = `translate(${state.tx}px,${state.ty}px) scale(${state.z})`;
+      c.style.setProperty('--z', state.z);
+      c.classList.toggle('pix', state.z >= 2);
+    }
     $('#zoomTag').textContent = Math.round(state.z * 100) + '%';
   }
   function fit() {
-    const A = state.A; if (!A) return;
+    const A = state.A; if (!A || !shown()) return;
     const vw = view.clientWidth, vh = view.clientHeight;
     state.z = clampZ(Math.min(vw / A.w, vh / A.h, 8));
     state.tx = (vw - A.w * state.z) / 2; state.ty = (vh - A.h * state.z) / 2;
@@ -174,17 +235,11 @@
     state.tx = px - (px - state.tx) * k; state.ty = py - (py - state.ty) * k; state.z = nz; applyT();
   }
   function zoomCenter(f) { zoomAt(view.clientWidth / 2, view.clientHeight / 2, state.z * f); }
-  view.addEventListener('wheel', e => {
-    if (!state.A) return; e.preventDefault();
-    const r = view.getBoundingClientRect();
-    zoomAt(e.clientX - r.left, e.clientY - r.top, state.z * Math.exp(-e.deltaY * 0.0015));
-  }, { passive:false });
   $('#zIn').onclick = () => zoomCenter(1.5);
   $('#zOut').onclick = () => zoomCenter(1 / 1.5);
   $('#zFit').onclick = fit;
   $('#z100').onclick = () => zoomCenter(1 / state.z);
-  view.addEventListener('dblclick', fit);
-  addEventListener('resize', () => { if (state.A) fit(); });
+  addEventListener('resize', fit);
 
   /* ================= modes ================= */
   function setPos(p) {
@@ -192,59 +247,80 @@
     if (state.mode === 'slider') imgA.style.clipPath = `inset(0 ${100 - state.pos}% 0 0)`;
     bar.style.left = knob.style.left = state.pos + '%';
   }
+  function setFade(v) {
+    v = Math.max(0, Math.min(100, v)); $('#fade').value = v; $('#fadeV').textContent = Math.round(v) + '%';
+    if (state.mode === 'fade') imgA.style.opacity = 1 - v / 100;
+  }
   function applyMode() {
-    const m = state.mode;
+    const m = state.mode, split = m === 'split', wasSplit = views.classList.contains('split');
     document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     $('#blendOpts').style.display = m === 'blend' ? 'flex' : 'none';
+    $('#fadeOpts').style.display = m === 'fade' ? 'flex' : 'none';
+    views.classList.toggle('split', split);
     bar.style.display = m === 'slider' ? 'block' : 'none';
     knob.style.display = m === 'slider' ? 'flex' : 'none';
     imgA.style.mixBlendMode = m === 'blend' ? 'difference' : '';
+    imgA.style.opacity = m === 'fade' ? 1 - $('#fade').value / 100 : '';
+    imgB.style.visibility = split ? 'hidden' : 'visible';        // split: A on the left pane, B on the right pane
+    imgA.style.visibility = 'visible';
+    imgA.style.clipPath = m === 'slider' ? `inset(0 ${100 - state.pos}% 0 0)` : 'none';
     content.style.filter = m === 'blend' ? `brightness(${$('#boost').value})` : '';
+    diffCv.style.display = m === 'diff' ? 'block' : 'none';
+    tagA.style.display = ['slider','blink','split','fade'].includes(m) ? '' : 'none';
+    tagB.style.display = ['slider','blink','fade'].includes(m) ? '' : 'none';
+    tagA.style.opacity = tagB.style.opacity = 1;
     $('#modeHelp').innerHTML = {
       slider: 'Drag the handle: left of it is <b>A</b>, right of it is <b>B</b>.',
+      split:  '<b>A</b> on the left, <b>B</b> on the right. Zoom and pan are <b>synced</b> between the two panes.',
+      fade:   'Cross-dissolve between the images: <b>0% = A</b>, <b>100% = B</b>. Drag the Fade slider (or use ← →).',
       blend:  'Shows |A − B| for every pixel: <b>black = identical</b>, brighter = bigger change. Raise <b>Boost</b> to amplify faint differences.',
       diff:   '<b style="color:#ff4057">Red</b> = pixels whose colour changed more than the sensitivity allows; grey = unchanged. <b>Higher sensitivity</b> flags smaller changes (more red).',
       blink:  '<b>Press and hold</b> the mouse button (or the B key) to show <b>B</b>; release to go back to <b>A</b>.'
     }[m];
     state.blinkB = false;
-    imgA.style.visibility = 'visible';
-    imgA.style.clipPath = m === 'slider' ? `inset(0 ${100 - state.pos}% 0 0)` : 'none';
-    diffCv.style.display = m === 'diff' ? 'block' : 'none';
-    tagA.style.display = tagB.style.display = (m === 'slider' || m === 'blink') ? '' : 'none';
-    if (m === 'blink') blinkRender(); else { tagA.style.opacity = tagB.style.opacity = 1; }
-    view.classList.toggle('slide', m === 'slider');
+    if (m === 'blink') blinkRender();
+    views.classList.toggle('slide', m === 'slider');
+    if (wasSplit !== split) fit();                                   // pane width changed
   }
   function blinkRender() {
     imgA.style.visibility = state.blinkB ? 'hidden' : 'visible';
     tagA.style.opacity = state.blinkB ? .3 : 1; tagB.style.opacity = state.blinkB ? 1 : .3;
   }
   document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => { state.mode = b.dataset.m; applyMode(); }));
+  $('#fade').addEventListener('input', () => setFade(+$('#fade').value));
 
-  /* ================= pointer: slider / pan ================= */
+  /* ================= pointer: slider / pan / blink ================= */
   let spaceDown = false, drag = null, keyBlink = false;
   const contentX = e => { const r = content.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 100; };
-  const updCursor = () => { view.classList.toggle('pan', spaceDown || state.mode !== 'slider'); };
-  view.addEventListener('pointerdown', e => {
-    if (!state.A || !state.B) return;
-    const wantPan = e.button === 1 || spaceDown || e.shiftKey || state.mode !== 'slider';
-    drag = { pan: wantPan, x: e.clientX, y: e.clientY, tx: state.tx, ty: state.ty, moved: 0 };
-    view.setPointerCapture(e.pointerId);
-    if (state.mode === 'blink' && e.button === 0 && !spaceDown && !e.shiftKey) { state.blinkB = true; blinkRender(); }
-    if (wantPan) view.classList.add('panning'); else setPos(contentX(e));
-    e.preventDefault();
-  });
-  view.addEventListener('pointermove', e => {
-    if (!drag) return;
-    drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
-    if (drag.pan) { state.tx = drag.tx + e.clientX - drag.x; state.ty = drag.ty + e.clientY - drag.y; applyT(); }
-    else setPos(contentX(e));
-  });
-  const endDrag = () => {
-    if (state.mode === 'blink' && !keyBlink) { state.blinkB = false; blinkRender(); }
-    drag = null; view.classList.remove('panning');
-  };
-  view.addEventListener('pointerup', endDrag);
-  view.addEventListener('pointercancel', endDrag);
+  const updCursor = () => { views.classList.toggle('pan', spaceDown || state.mode !== 'slider'); };
+  for (const v of [view, view2]) {
+    v.addEventListener('wheel', e => {
+      if (!state.A) return; e.preventDefault();
+      const r = v.getBoundingClientRect();
+      zoomAt(e.clientX - r.left, e.clientY - r.top, state.z * Math.exp(-e.deltaY * 0.0015));
+    }, { passive:false });
+    v.addEventListener('dblclick', fit);
+    v.addEventListener('pointerdown', e => {
+      if (!state.A || !state.B) return;
+      const wantPan = e.button === 1 || spaceDown || e.shiftKey || state.mode !== 'slider' || v === view2;
+      drag = { pan: wantPan, x: e.clientX, y: e.clientY, tx: state.tx, ty: state.ty };
+      v.setPointerCapture(e.pointerId);
+      if (state.mode === 'blink' && e.button === 0 && !spaceDown && !e.shiftKey) { state.blinkB = true; blinkRender(); }
+      if (wantPan) views.classList.add('panning'); else setPos(contentX(e));
+      e.preventDefault();
+    });
+    v.addEventListener('pointermove', e => {
+      if (!drag) return;
+      if (drag.pan) { state.tx = drag.tx + e.clientX - drag.x; state.ty = drag.ty + e.clientY - drag.y; applyT(); }
+      else setPos(contentX(e));
+    });
+    const endDrag = () => {
+      if (state.mode === 'blink' && !keyBlink) { state.blinkB = false; blinkRender(); }
+      drag = null; views.classList.remove('panning');
+    };
+    v.addEventListener('pointerup', endDrag);
+    v.addEventListener('pointercancel', endDrag);
+  }
 
   /* ================= diff engine ================= */
   const Y = (r, g, b) => r * 0.29889531 + g * 0.58662247 + b * 0.11448223;
@@ -320,7 +396,7 @@
     for (let s = 0; s < has.length; s++) {
       if (!has[s] || seen[s]) continue;
       seen[s] = 1; const stack = [s];
-      let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, px = 0;
+      let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
       while (stack.length) {
         const c = stack.pop(), k = c * 4;
         x0 = Math.min(x0, bnd[k]); y0 = Math.min(y0, bnd[k+1]); x1 = Math.max(x1, bnd[k+2]); y1 = Math.max(y1, bnd[k+3]);
@@ -348,7 +424,9 @@
       d.style.cssText = `left:${r.x - pad}px;top:${r.y - pad}px;width:${r.w + pad*2}px;height:${r.h + pad*2}px`;
       boxesEl.appendChild(d);
     });
-    boxesEl.style.display = $('#showBoxes').checked ? 'block' : 'none';
+    boxesEl2.innerHTML = boxesEl.innerHTML;
+    const vis = $('#showBoxes').checked ? 'block' : 'none';
+    boxesEl.style.display = boxesEl2.style.display = vis;
   }
   function updInfo() {
     const s = state.stats; let t = state.baseInfo;
@@ -372,12 +450,12 @@
     const z = clampZ(Math.min(vw / (r.w + pad*2), vh / (r.h + pad*2), 6));
     state.z = z; state.tx = vw / 2 - (r.x + r.w / 2) * z; state.ty = vh / 2 - (r.y + r.h / 2) * z;
     applyT();
-    boxesEl.querySelectorAll('.box').forEach(b => b.classList.toggle('cur', +b.dataset.i === state.cur));
+    views.querySelectorAll('.box').forEach(b => b.classList.toggle('cur', +b.dataset.i === state.cur));
     updRegNav();
   }
   $('#nextR').onclick = () => gotoRegion(state.cur + 1);
   $('#prevR').onclick = () => gotoRegion(state.cur < 0 ? state.regions.length - 1 : state.cur - 1);
-  $('#showBoxes').onchange = () => { boxesEl.style.display = $('#showBoxes').checked ? 'block' : 'none'; };
+  $('#showBoxes').onchange = () => { boxesEl.style.display = boxesEl2.style.display = $('#showBoxes').checked ? 'block' : 'none'; };
   let dt = 0;
   const redo = () => { clearTimeout(dt); dt = setTimeout(computeDiff, 60); };
   thr.addEventListener('input', () => { $('#thrV').textContent = thr.value; redo(); });
@@ -401,7 +479,8 @@
   $('#swap').onclick = () => { [state.A, state.B] = [state.B, state.A]; refresh(true); };
   $('#clear').onclick = () => {
     state.A = state.B = null; state.regions = []; state.stats = null; state.hasDiff = false;
-    imgA.removeAttribute('src'); imgB.removeAttribute('src'); boxesEl.textContent = ''; refresh(false);
+    for (const i of [imgA, imgB, imgB2]) i.removeAttribute('src');
+    boxesEl.textContent = boxesEl2.textContent = ''; refresh(false);
   };
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
@@ -409,6 +488,7 @@
     if (!(state.A && state.B)) return;
     const k = e.key;
     if (state.mode === 'slider' && (k === 'ArrowLeft' || k === 'ArrowRight')) { setPos(state.pos + (k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 2)); e.preventDefault(); }
+    else if (state.mode === 'fade' && (k === 'ArrowLeft' || k === 'ArrowRight')) { setFade(+$('#fade').value + (k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 2)); e.preventDefault(); }
     else if (k === 'n' || k === 'N' || k === ']') gotoRegion(state.cur + 1);
     else if (k === 'p' || k === 'P' || k === '[') gotoRegion(state.cur < 0 ? state.regions.length - 1 : state.cur - 1);
     else if (k === 'b' || k === 'B') {
@@ -435,13 +515,15 @@
     slotUI();
     const { A, B } = state;
     if (!A || !B) {
-      view.classList.remove('show');
+      views.classList.remove('show');
+      $('#modeHelp').style.display = 'none';
       info.innerHTML = A || B ? 'Add the second image to compare.' : '';
       state.regions = []; updRegNav(); return;
     }
-    imgA.src = A.url; imgB.src = B.url;
-    content.style.width = A.w + 'px'; content.style.height = A.h + 'px';
-    view.classList.add('show');
+    imgA.src = A.url; imgB.src = B.url; imgB2.src = B.url;
+    for (const c of [content, content2]) { c.style.width = A.w + 'px'; c.style.height = A.h + 'px'; }
+    views.classList.add('show');
+    $('#modeHelp').style.display = '';
     const same = A.w === B.w && A.h === B.h;
     state.baseInfo = same ? `Both images are <b>${A.w}×${A.h}</b>.`
       : `<span class="warn">Size mismatch:</span> A is <b>${A.w}×${A.h}</b>, B is <b>${B.w}×${B.h}</b>. B is scaled to A's size.`;
@@ -449,7 +531,7 @@
     applyMode(); fit();
     if (recompute) setTimeout(computeDiff, 20);
   }
-  slotUI(); applyMode();
+  slotUI(); applyMode(); $('#modeHelp').style.display = 'none';
 })();
 </script>
 </body>
