@@ -6,11 +6,16 @@ A single-file, offline image comparison tool. No dependencies, no uploads: every
 
 ## Modes
 - **Slider**: drag the handle to reveal A (left) vs B (right)
-- **Difference blend**: per-pixel |A − B| with a Boost control; black = identical
-- **Pixel diff**: changed pixels in red, with sensitivity, anti-aliasing tolerance and a % changed readout
+- **Split**: A and B side by side with synced zoom and pan
+- **Fade**: drag on the image to cross-dissolve between A and B
 - **Blink**: hold the mouse button (or the B key) to show B, release for A
+- **Difference**: per-pixel |A − B| with a Boost control; black = identical
 
-Also: zoom/pan, changed-region boxes with next/previous navigation (N / P), and Save/Copy of the diff PNG.
+## Export
+Save the slider sweep or fade as an animated **GIF** (error-diffusion dithering, optimised palette) or **MP4** (H.264, needs a browser with WebCodecs), with 1×–4× repeat.
+
+## Also
+Zoom and pan, light/dark theme, paste images with Ctrl+V, keyboard shortcuts (`?` button).
 
 ## Usage
 Open `index.html` in any modern browser, or serve it from any static host. Drop, paste or pick two images.
