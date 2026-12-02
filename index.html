@@ -62,7 +62,7 @@
   #view2 { display:none; }
   #views.split #view2 { display:block; }
   #views.slide .view { cursor:ew-resize; } #views.pan .view { cursor:grab; } #views.panning .view { cursor:grabbing; }
-  #fadeBar { left:0; right:0; top:auto; bottom:0; height:5px; background:#0008; display:none; }
+  #fadeBar { left:0; right:0; top:auto; bottom:0; height:6px; background:#0008; display:none; }
   #fadeFill { left:0; top:0; bottom:0; width:50%; background:var(--acc); }
   #fadeTag { left:50%; bottom:12px; top:auto; transform:translateX(-50%); display:none; }
   .content { position:absolute; left:0; top:0; transform-origin:0 0; --z:1; }
@@ -160,8 +160,8 @@
     <div class="tag" id="tagA">A</div>
     <div class="tag" id="tagB">B</div>
     <div class="tag" id="zoomTag">100%</div>
-    <div class="tag" id="fadeTag">50% B</div>
-    <div id="fadeBar" class="tag" style="padding:0;border-radius:0;font-size:0"><div id="fadeFill" style="position:absolute"></div></div>
+    <div class="tag" id="fadeTag">50% A · 50% B</div>
+    <div id="fadeBar" class="tag" style="padding:0;border-radius:3px;overflow:hidden;font-size:0"><div id="fadeFill" style="position:absolute"></div></div>
   </div>
   <div class="view" id="view2">
     <div class="content" id="content2">
@@ -234,18 +234,18 @@
     $('#zoomTag').textContent = Math.round(state.z * 100) + '%';
     updFadeBar();
   }
-  // keep the fade progress line exactly under the image (clipped to the visible pane)
+  // compact fade bar: FADE_RANGE px of horizontal drag = the whole A→B fade; it sits centred at the image's bottom edge
+  const FADE_RANGE = 200;
   function updFadeBar() {
     const A = state.A; if (!A || state.mode !== 'fade') return;
     const vw = view.clientWidth, vh = view.clientHeight;
     const x0 = state.tx, x1 = state.tx + A.w * state.z, y1 = state.ty + A.h * state.z;
-    const L = Math.max(0, Math.min(vw, x0)), R = Math.max(0, Math.min(vw, x1));
-    const F = Math.max(L, Math.min(R, x0 + (x1 - x0) * state.fade / 100));
-    const Y = Math.max(5, Math.min(vh, y1));
+    const cx = (Math.max(0, Math.min(vw, x0)) + Math.max(0, Math.min(vw, x1))) / 2;
+    const Y = Math.max(30, Math.min(vh, y1)) - 14;
     const bar = $('#fadeBar'), tag = $('#fadeTag');
-    Object.assign(bar.style, { left: L + 'px', right: 'auto', width: (R - L) + 'px', top: (Y - 5) + 'px', bottom: 'auto' });
-    $('#fadeFill').style.width = (F - L) + 'px';
-    Object.assign(tag.style, { left: (L + R) / 2 + 'px', top: (Y - 13) + 'px', bottom: 'auto', transform: 'translate(-50%,-100%)' });
+    Object.assign(bar.style, { left: (cx - FADE_RANGE / 2) + 'px', right: 'auto', width: FADE_RANGE + 'px', top: (Y - 6) + 'px', bottom: 'auto' });
+    $('#fadeFill').style.width = (FADE_RANGE * state.fade / 100) + 'px';
+    Object.assign(tag.style, { left: cx + 'px', top: (Y - 12) + 'px', bottom: 'auto', transform: 'translate(-50%,-100%)' });
   }
   function fit() {
     const A = state.A; if (!A || !shown()) return;
@@ -299,7 +299,7 @@
     $('#modeHelp').innerHTML = {
       slider: 'Drag the handle: left of it is <b>A</b>, right of it is <b>B</b>.',
       split:  '<b>A</b> on the left, <b>B</b> on the right. Zoom and pan are <b>synced</b> between the two panes.',
-      fade:   '<b>Drag left/right on the image</b> to cross-dissolve: left edge = <b>A</b>, right edge = <b>B</b> (or use ← →). Pan with the middle mouse button, Space or Shift.',
+      fade:   '<b>Drag left/right on the image</b> to cross-dissolve: a short drag (about 200 px) goes all the way from <b>A</b> to <b>B</b>. Or use ← →. Pan with the middle mouse button, Space or Shift.',
       blend:  'Shows |A − B| for every pixel: <b>black = identical</b>, brighter = bigger change. Raise <b>Boost</b> to amplify faint differences.',
       diff:   '<b style="color:#ff4057">Red</b> = pixels whose colour changed more than the sensitivity allows; grey = unchanged. <b>Higher sensitivity</b> flags smaller changes (more red).',
       blink:  '<b>Press and hold</b> the mouse button (or the B key) to show <b>B</b>; release to go back to <b>A</b>.'
@@ -331,16 +331,16 @@
     v.addEventListener('pointerdown', e => {
       if (!state.A || !state.B) return;
       const wantPan = e.button === 1 || spaceDown || e.shiftKey || !dragMode() || v === view2;
-      drag = { pan: wantPan, x: e.clientX, y: e.clientY, tx: state.tx, ty: state.ty };
+      drag = { pan: wantPan, x: e.clientX, y: e.clientY, tx: state.tx, ty: state.ty, fade: state.fade };
       v.setPointerCapture(e.pointerId);
       if (state.mode === 'blink' && e.button === 0 && !spaceDown && !e.shiftKey) { state.blinkB = true; blinkRender(); }
-      if (wantPan) views.classList.add('panning'); else if (state.mode === 'fade') setFade(contentX(e)); else setPos(contentX(e));
+      if (wantPan) views.classList.add('panning'); else if (state.mode !== 'fade') setPos(contentX(e));
       e.preventDefault();
     });
     v.addEventListener('pointermove', e => {
       if (!drag) return;
       if (drag.pan) { state.tx = drag.tx + e.clientX - drag.x; state.ty = drag.ty + e.clientY - drag.y; applyT(); }
-      else if (state.mode === 'fade') setFade(contentX(e));
+      else if (state.mode === 'fade') setFade(drag.fade + (e.clientX - drag.x) / FADE_RANGE * 100);
       else setPos(contentX(e));
     });
     const endDrag = () => {
