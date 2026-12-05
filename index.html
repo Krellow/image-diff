@@ -301,7 +301,7 @@
 
   /* ================= loading ================= */
   function load(which, file) {
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file || !file.type.startsWith('image/') || gifBusy) return;            // no image swaps while an export is encoding
     if (state.urls[which]) URL.revokeObjectURL(state.urls[which]);
     const url = URL.createObjectURL(file);
     state.urls[which] = url;
@@ -545,26 +545,31 @@
   async function makeMp4(o, status, cancelled) {
     if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined')
       throw new Error('MP4 export needs a browser with WebCodecs (recent Chrome, Edge or Safari).');
-    const A = state.A, B = state.B;
-    let W = Math.min(o.width, A.w), H = Math.max(2, Math.round(W * A.h / A.w));
-    W -= W % 2; H -= H % 2;                                                      // H.264 needs even dimensions
+    const A = state.A, B = state.B, off = { ...state.off };                      // snapshot: alignment can't change mid-export
+    const W = Math.max(2, Math.min(o.width, A.w) & ~1);                           // H.264 needs even dimensions
+    const H = Math.max(2, Math.round(W * A.h / A.w) & ~1);
     const fps = Math.max(1, Math.round(1000 / o.delay));
     const bitrate = Math.max(3e5, Math.min(4e7, Math.round(W * H * fps * { good: 0.1, high: 0.2, max: 0.4 }[o.quality])));
-    const lvl = W * H <= 1920 * 1088 ? '28' : '33';                              // H.264 level 4.0 / 5.1
+    // lowest H.264 levels whose frame size, macroblock rate and bitrate (Main limits, kbps) fit; higher ones as fallbacks
+    const mbs = Math.ceil(W / 16) * Math.ceil(H / 16);
+    const levels = [['1f', 3600, 108000, 14000], ['20', 5120, 216000, 20000], ['28', 8192, 245760, 20000], ['29', 8192, 245760, 50000],
+                    ['2a', 8704, 522240, 50000], ['32', 22080, 589824, 135000], ['33', 36864, 983040, 240000], ['34', 36864, 2073600, 240000]]
+      .filter(([, fs, mbps, br]) => mbs <= fs && mbs * fps <= mbps && bitrate <= br * 1000).map(l => l[0]);
     let cfg = null;
     // software (OpenH264) first: it never emits B-frames and writes a clean header; some hardware encoders don't
     search: for (const hw of ['prefer-software', 'no-preference'])
-      for (const codec of ['avc1.6400' + lvl, 'avc1.4d00' + lvl, 'avc1.4200' + lvl]) {
-        const t = { codec, width: W, height: H, bitrate, framerate: fps, avc: { format: 'avc' }, hardwareAcceleration: hw };
-        try { if ((await VideoEncoder.isConfigSupported(t)).supported) { cfg = t; break search; } } catch {}
-      }
-    if (!cfg) throw new Error("This browser can't encode H.264 at this size. Try a smaller width or another browser.");
+      for (const lvl of levels)
+        for (const codec of ['avc1.6400' + lvl, 'avc1.4d00' + lvl, 'avc1.4200' + lvl]) {
+          const t = { codec, width: W, height: H, bitrate, framerate: fps, avc: { format: 'avc' }, hardwareAcceleration: hw };
+          try { if ((await VideoEncoder.isConfigSupported(t)).supported) { cfg = t; break search; } } catch {}
+        }
+    if (!cfg) throw new Error("This browser can't encode H.264 at this size and frame rate. Try a smaller width, a longer frame delay or another browser.");
 
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const ease = p => p * p * (3 - 2 * p), lw = Math.max(2, Math.round(W / 300));
     const draw = p => {                                                          // p: 0 = A, 1 = B
-      ctx.globalAlpha = 1; ctx.drawImage(A.img, 0, 0, W, H); ctx.drawImage(B.img, state.off.x * W / A.w, state.off.y * H / A.h, W * state.off.sx, H * state.off.sy);
+      ctx.globalAlpha = 1; ctx.drawImage(A.img, 0, 0, W, H); ctx.drawImage(B.img, off.x * W / A.w, off.y * H / A.h, W * off.sx, H * off.sy);
       if (o.type === 'fade') { ctx.globalAlpha = 1 - p; ctx.drawImage(A.img, 0, 0, W, H); ctx.globalAlpha = 1; return; }
       const x = Math.round((1 - p) * W);
       if (x > 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, x, H); ctx.clip(); ctx.drawImage(A.img, 0, 0, W, H); ctx.restore(); }
@@ -582,21 +587,24 @@
                                  const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); chunks.push({ data: d, key: chunk.type === 'key', pts: Math.round(chunk.timestamp / 1000) }); },
       error: e => { err = e; }
     });
-    enc.configure(cfg);
     const durs = []; let ts = 0;
-    for (let i = 0; i < seq.length; i++) {
-      if (cancelled()) { enc.close(); return null; }
-      if (err) throw err;
-      status(`Encoding frame ${i + 1} / ${seq.length}…`);
-      while (enc.encodeQueueSize > 3) await new Promise(r => setTimeout(r, 5));
-      draw(ease(seq[i]));
-      const dur = o.delay + (o.hold && (i % cl === 0 || i % cl === nf - 1) ? 700 : 0);
-      const vf = new VideoFrame(cv, { timestamp: ts * 1000, duration: dur * 1000 });
-      enc.encode(vf, { keyFrame: i % 30 === 0 }); vf.close();
-      durs.push(dur); ts += dur;
-      if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
-    }
-    await enc.flush(); enc.close();
+    try {
+      enc.configure(cfg);
+      for (let i = 0; i < seq.length; i++) {
+        if (cancelled()) return null;
+        if (err) throw err;
+        status(`Encoding frame ${i + 1} / ${seq.length}…`);
+        while (enc.encodeQueueSize > 3) await new Promise(r => setTimeout(r, 5));
+        draw(ease(seq[i]));
+        const dur = o.delay + (o.hold && (i % cl === 0 || i % cl === nf - 1) ? 700 : 0);
+        const vf = new VideoFrame(cv, { timestamp: ts * 1000, duration: dur * 1000 });
+        try { enc.encode(vf, { keyFrame: i % 30 === 0 }); } finally { vf.close(); }
+        durs.push(dur); ts += dur;
+        if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
+      }
+      await enc.flush();
+    } finally { if (enc.state !== 'closed') enc.close(); }
+    if (cancelled()) return null;
     if (err) throw err;
     if (!desc) throw new Error('The encoder returned no H.264 configuration.');
     if (chunks.length !== durs.length) throw new Error(`Encoder returned ${chunks.length} of ${durs.length} frames.`);
@@ -605,7 +613,8 @@
     return { blob: mp4Mux(W, H, avcConfig(desc, chunks), samples), W, H, count: seq.length };
   }
   // Some hardware encoders return a malformed avcC (e.g. a doubled NAL header byte in the SPS), which WhatsApp rejects.
-  // When the first keyframe carries SPS/PPS in-band, build the avcC from those instead.
+  // So the avcC is always rebuilt: SPS/PPS come from the first keyframe when it carries them in-band, else from the
+  // encoder's avcC, and a doubled SPS NAL header byte is dropped (it would make the profile read as 103).
   function avcConfig(desc, chunks) {
     const key = chunks.find(c => c.key), sps = [], pps = [];
     if (key) for (let p = 0, d = key.data; p + 4 < d.length; ) {
@@ -614,8 +623,16 @@
       if (t === 7) sps.push(d.slice(p + 4, p + 4 + len)); else if (t === 8) pps.push(d.slice(p + 4, p + 4 + len));
       p += 4 + len;
     }
-    if (!sps.length || !pps.length) { const c = new Uint8Array(desc); c[4] |= 0xFC; c[5] |= 0xE0; return c; }   // reserved bits must be 1
-    const s = sps[0], p = pps[0], out = [1, s[1], s[2], s[3], 0xFF, 0xE1, s.length >> 8, s.length & 255, ...s, 1, p.length >> 8, p.length & 255, ...p];
+    if (!sps.length || !pps.length) {                                            // parse the encoder's avcC
+      sps.length = pps.length = 0;
+      const d = new Uint8Array(desc); let p = 6;
+      const take = (list, n) => { for (let i = 0; i < n && p + 2 <= d.length; i++) { const l = (d[p] << 8) | d[p+1]; list.push(d.slice(p + 2, p + 2 + l)); p += 2 + l; } };
+      take(sps, d[5] & 31); if (p < d.length) { const n = d[p++]; take(pps, n); }
+      if (!sps.length || !pps.length) { d[4] |= 0xFC; d[5] |= 0xE0; return d; }   // unparseable: just fix the reserved bits
+    }
+    let s = sps[0]; const p = pps[0];
+    while (s.length > 4 && (s[0] & 31) === 7 && s[1] === s[0]) s = s.subarray(1);
+    const out = [1, s[1], s[2], s[3], 0xFF, 0xE1, s.length >> 8, s.length & 255, ...s, 1, p.length >> 8, p.length & 255, ...p];
     if ([100, 110, 122, 144].includes(s[1])) out.push(0xFD, 0xF8, 0xF8, 0);   // high-profile extension: 4:2:0, 8-bit, no SPS ext
     return Uint8Array.from(out);
   }
@@ -631,8 +648,9 @@
     $('#gW').innerHTML = opts.map(w => `<option value="${w}">${w} px</option>`).join('') + `<option value="${A.w}">Original (${A.w} px)</option>`;
     $('#gW').value = String(A.w <= 1024 ? A.w : 1024);
     $('#gVid').hidden = true; $('#gVid').pause(); $('#gDl').hidden = true;
-    $('#gGo').disabled = !hasMp4;
-    $('#gStatus').textContent = hasMp4 ? '' : 'MP4 export needs a browser with WebCodecs (recent Chrome, Edge or Safari).';
+    $('#gGo').disabled = !hasMp4 || gifBusy;
+    $('#gStatus').textContent = !hasMp4 ? 'MP4 export needs a browser with WebCodecs (recent Chrome, Edge or Safari).'
+                              : gifBusy ? 'Stopping the previous export…' : '';
     dlg.hidden = false;
   }
   function closeGifDlg() { gifCancel = true; dlg.hidden = true; $('#gVid').pause(); }
@@ -643,7 +661,7 @@
   $('#gGo').onclick = async () => {
     if (gifBusy) return;
     const o = { type: $('#gType').value, width: +$('#gW').value, frames: Math.max(8, Math.min(90, +$('#gFrames').value || 24)),
-                delay: Math.max(20, Math.min(500, +$('#gDelay').value || 60)), ping: $('#gPing').checked, hold: $('#gHold').checked,
+                delay: Math.round(Math.max(20, Math.min(500, +$('#gDelay').value || 60))), ping: $('#gPing').checked, hold: $('#gHold').checked,
                 repeat: Math.max(1, Math.min(10, +$('#gRep').value || 1)), quality: $('#gQual').value };
     gifBusy = true; gifCancel = false; $('#gGo').disabled = true; $('#gVid').hidden = true; $('#gDl').hidden = true;
     try {
@@ -656,8 +674,9 @@
         $('#gDl').href = outUrl; $('#gDl').download = `image-diff-${o.type}.mp4`; $('#gDl').hidden = false;
         $('#gStatus').textContent = `Done: ${res.W}×${res.H}, ${res.count} frames, ${(res.blob.size / 1048576).toFixed(2)} MB`;
       }
-    } catch (err) { $('#gStatus').textContent = 'Failed: ' + err.message; }
-    gifBusy = false; $('#gGo').disabled = false;
+    } catch (err) { if (!gifCancel) $('#gStatus').textContent = 'Failed: ' + err.message; }
+    if (gifCancel && $('#gStatus').textContent.startsWith('Stopping')) $('#gStatus').textContent = '';
+    gifBusy = false; $('#gGo').disabled = !hasMp4;
   };
 
   /* ================= auto-align (shift + stretch) ================= */
