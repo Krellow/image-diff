@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Image Diff – offline image comparison</title>
-<meta name="description" content="Compare two images with a slider, split view, fade, blink and difference. Export GIF or MP4. Runs entirely in your browser.">
+<meta name="description" content="Compare two images with a slider, split view, fade, blink and difference. Export an MP4. Runs entirely in your browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='22' rx='5' fill='%23131619' stroke='%235b9bff' stroke-width='2'/%3E%3Cpath d='M16 5v22' stroke='%235b9bff' stroke-width='2'/%3E%3Cpath d='M8 5h8v22H8a5 5 0 0 1-5-5V10a5 5 0 0 1 5-5z' fill='%235b9bff'/%3E%3C/svg%3E">
 <style>
   :root { color-scheme:dark; --bg:#0d0f12; --surface:#13161b; --surface2:#1a1e25; --surface3:#222730; --line:#252a33; --line2:#343b47;
@@ -148,7 +148,7 @@
   .dlgbox select, .dlgbox input[type=number] { width:100%; }
   .dlgbox .row { display:flex; gap:8px; justify-content:flex-end; margin-top:6px; }
   #gStatus { color:var(--dim); font-size:13px; min-height:18px; }
-  #gPrev, #gVid { max-width:100%; max-height:240px; object-fit:contain; border-radius:10px; align-self:center; background:#000; }
+  #gVid { max-width:100%; max-height:240px; object-fit:contain; border-radius:10px; align-self:center; background:#000; }
 
   @media (max-width:1100px) { #modes button .t, .actions button .t { display:none; } #modes button { padding:7px 10px; } .actions button:not(.primary) { padding:0; width:34px; height:34px; justify-content:center; } }
   @media (max-width:760px) {
@@ -175,7 +175,7 @@
   </div>
   <div class="spacer"></div>
   <div class="actions">
-    <button id="gif" class="primary" disabled title="Save the slider sweep or fade as an animated GIF or MP4"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/></svg><span class="t">Export GIF / MP4</span></button>
+    <button id="gif" class="primary" disabled title="Save the slider sweep or fade as an MP4 video"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/></svg><span class="t">Export MP4</span></button>
     <span class="vr"></span>
     <button id="swap" class="icon" title="Swap A and B"><svg class="i" viewBox="0 0 24 24"><path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4"/></svg></button>
     <button id="clear" class="icon" title="Clear both images"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
@@ -186,8 +186,8 @@
 
 <section id="hero">
   <h2>Compare two images, instantly</h2>
-  <p>Slider, split, fade, blink and difference views. Export the result as an animated GIF or MP4. Everything runs in your browser, so your images are never uploaded.</p>
-  <div class="chips"><span>Works offline</span><span>Zoom &amp; pan</span><span>GIF / MP4 export</span></div>
+  <p>Slider, split, fade, blink and difference views. Export the result as an MP4 video. Everything runs in your browser, so your images are never uploaded.</p>
+  <div class="chips"><span>Works offline</span><span>Zoom &amp; pan</span><span>MP4 export</span></div>
 </section>
 
 <div id="slots" class="big">
@@ -269,20 +269,16 @@
 <div id="gifDlg" hidden>
   <div class="dlgbox">
     <h2>Export animation</h2>
-    <div class="sub">Turn the slider sweep or fade into a GIF or MP4.</div>
-    <label>Format <select id="gFmt"><option value="gif">GIF</option><option value="mp4">MP4 (H.264)</option></select></label>
+    <div class="sub">Turn the slider sweep or fade into an MP4 video.</div>
     <label>Animation <select id="gType"><option value="slider">Slider sweep</option><option value="fade">Fade A → B</option></select></label>
     <label>Width <select id="gW"></select></label>
     <label>Frames <input type="number" id="gFrames" min="8" max="90" value="24"></label>
     <label>Frame delay (ms) <input type="number" id="gDelay" min="20" max="500" value="60"></label>
-    <label>Repeat <select id="gRep"><option value="1">1× (play once)</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></label>
-    <label class="gifonly">Dithering <select id="gDither"><option value="fs">Error diffusion (best)</option><option value="ordered">Ordered (pattern)</option><option value="none">None</option></select></label>
-    <label class="mp4only" hidden>Quality <select id="gQual"><option value="good">Good</option><option value="high" selected>High</option><option value="max">Very high</option></select></label>
+    <label>Repeat <select id="gRep"><option value="1">1× (play once)</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option><option value="5">5×</option><option value="6">6×</option><option value="7">7×</option><option value="8">8×</option><option value="9">9×</option><option value="10">10×</option></select></label>
+    <label>Quality <select id="gQual"><option value="good">Good</option><option value="high" selected>High</option><option value="max">Very high</option></select></label>
     <label class="chk"><input type="checkbox" class="sw" id="gPing" checked>Ping-pong (A → B → A)</label>
     <label class="chk"><input type="checkbox" class="sw" id="gHold" checked>Pause at both ends</label>
-    <label class="chk gifonly"><input type="checkbox" class="sw" id="gLoop" checked>Keep looping forever (GIF)</label>
     <div id="gStatus"></div>
-    <img id="gPrev" alt="GIF preview" hidden>
     <video id="gVid" muted loop playsinline controls hidden></video>
     <div class="row">
       <button id="gClose">Close</button>
@@ -503,200 +499,6 @@
     if (state.mode === 'blend') content.style.filter = `brightness(${$('#boost').value})`;
   });
 
-  /* ================= GIF export (own encoder: median-cut + k-means palette, error-diffusion dither, changed-region frames, LZW) ================= */
-  const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-  const K6 = (r, g, b) => ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);          // 6 bits per channel
-  const WR = 0.3, WG = 0.59, WB = 0.11;                                          // perceptual weights
-
-  function buildPalette(hist, maxColors) {
-    const cols = []; for (let i = 0; i < 262144; i++) if (hist[i]) cols.push(i);
-    const ch = (c, k) => k === 0 ? c >> 12 : k === 1 ? (c >> 6) & 63 : c & 63;
-    const evalBox = cs => {
-      if (cs.length < 2) return { cs, s: 0, k: 0 };
-      let pop = 0; for (const c of cs) pop += hist[c];
-      let bs = 0, bk = 0;
-      for (let k = 0; k < 3; k++) {
-        let mn = 63, mx = 0; for (const c of cs) { const v = ch(c, k); if (v < mn) mn = v; if (v > mx) mx = v; }
-        const s = (mx - mn) * Math.sqrt(pop); if (s > bs) { bs = s; bk = k; }
-      }
-      return { cs, s: bs, k: bk };
-    };
-    const boxes = [evalBox(cols)];
-    while (boxes.length < maxColors) {                                            // median cut
-      let bi = -1, bs = 0; boxes.forEach((b, i) => { if (b.s > bs) { bs = b.s; bi = i; } });
-      if (bi < 0) break;
-      const { cs, k } = boxes[bi]; cs.sort((x, y) => ch(x, k) - ch(y, k));
-      let total = 0; for (const c of cs) total += hist[c];
-      let acc = 0, cut = 1; for (let i = 0; i < cs.length - 1; i++) { acc += hist[cs[i]]; cut = i + 1; if (acc >= total / 2) break; }
-      boxes.splice(bi, 1, evalBox(cs.slice(0, cut)), evalBox(cs.slice(cut)));
-    }
-    const n = boxes.length, L = cols.length;
-    const cr = new Float32Array(L), cg = new Float32Array(L), cb = new Float32Array(L), cw = new Float64Array(L);
-    for (let j = 0; j < L; j++) { const c = cols[j]; cr[j] = ch(c,0)*255/63; cg[j] = ch(c,1)*255/63; cb[j] = ch(c,2)*255/63; cw[j] = hist[c]; }
-    const pr = new Float64Array(n), pg = new Float64Array(n), pb = new Float64Array(n);
-    boxes.forEach((b, i) => {
-      let r = 0, g = 0, bl = 0, t = 0;
-      for (const c of b.cs) { const w = hist[c]; r += ch(c,0)*w; g += ch(c,1)*w; bl += ch(c,2)*w; t += w; }
-      pr[i] = r / t * 255 / 63; pg[i] = g / t * 255 / 63; pb[i] = bl / t * 255 / 63;
-    });
-    for (let it = 0; it < 3; it++) {                                              // k-means refinement
-      const s = new Float64Array(n * 4);
-      for (let j = 0; j < L; j++) {
-        let best = 0, bd = 1e12;
-        for (let i = 0; i < n; i++) { const dr = pr[i]-cr[j], dg = pg[i]-cg[j], db = pb[i]-cb[j], d = dr*dr*WR + dg*dg*WG + db*db*WB; if (d < bd) { bd = d; best = i; } }
-        const w = cw[j], o = best * 4; s[o] += cr[j]*w; s[o+1] += cg[j]*w; s[o+2] += cb[j]*w; s[o+3] += w;
-      }
-      for (let i = 0; i < n; i++) if (s[i*4+3] > 0) { pr[i] = s[i*4] / s[i*4+3]; pg[i] = s[i*4+1] / s[i*4+3]; pb[i] = s[i*4+2] / s[i*4+3]; }
-    }
-    const pal = new Uint8Array(768);                                              // 0..n-1 colours, 254 = white, 255 = transparent slot
-    for (let i = 0; i < n; i++) { pal[i*3] = Math.round(pr[i]); pal[i*3+1] = Math.round(pg[i]); pal[i*3+2] = Math.round(pb[i]); }
-    pal[254*3] = pal[254*3+1] = pal[254*3+2] = 255;
-    return { pal, n };
-  }
-
-  function makeQuantizer(pal, n, mode, W, H) {
-    const cache = new Int16Array(262144).fill(-1);
-    const near = key => {
-      const r = ((key >> 12) & 63) * 255 / 63, g = ((key >> 6) & 63) * 255 / 63, b = (key & 63) * 255 / 63;
-      let best = 0, bd = 1e12;
-      for (let i = 0; i < n; i++) { const dr = pal[i*3]-r, dg = pal[i*3+1]-g, db = pal[i*3+2]-b, d = dr*dr*WR + dg*dg*WG + db*db*WB; if (d < bd) { bd = d; best = i; } }
-      return best;
-    };
-    const look = (r, g, b) => { const key = K6(r, g, b); let v = cache[key]; if (v < 0) v = cache[key] = near(key); return v; };
-    const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
-    return d => {
-      const out = new Uint8Array(W * H);
-      if (mode === 'fs') {                                                        // Floyd–Steinberg, serpentine
-        let e0 = new Float32Array((W + 2) * 3), e1 = new Float32Array((W + 2) * 3);
-        for (let y = 0; y < H; y++) {
-          e1.fill(0);
-          const ltr = !(y & 1), xa = ltr ? 0 : W - 1, xb = ltr ? W : -1, st = ltr ? 1 : -1;
-          for (let x = xa; x !== xb; x += st) {
-            const i = (y * W + x) * 4, ei = (x + 1) * 3;
-            const r = clamp(d[i] + e0[ei]), g = clamp(d[i+1] + e0[ei+1]), b = clamp(d[i+2] + e0[ei+2]);
-            const idx = look(r, g, b); out[y * W + x] = idx;
-            let er = r - pal[idx*3], eg = g - pal[idx*3+1], eb = b - pal[idx*3+2];
-            er = er < -48 ? -48 : er > 48 ? 48 : er; eg = eg < -48 ? -48 : eg > 48 ? 48 : eg; eb = eb < -48 ? -48 : eb > 48 ? 48 : eb;
-            const a = ei + st * 3, bk = ei - st * 3;
-            e0[a] += er * 7/16; e0[a+1] += eg * 7/16; e0[a+2] += eb * 7/16;
-            e1[bk] += er * 3/16; e1[bk+1] += eg * 3/16; e1[bk+2] += eb * 3/16;
-            e1[ei] += er * 5/16; e1[ei+1] += eg * 5/16; e1[ei+2] += eb * 5/16;
-            e1[a] += er * 1/16; e1[a+1] += eg * 1/16; e1[a+2] += eb * 1/16;
-          }
-          const t = e0; e0 = e1; e1 = t;
-        }
-      } else {
-        let p = 0;
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++, p++) {
-          const i = p * 4; let r = d[i], g = d[i+1], b = d[i+2];
-          if (mode === 'ordered') { const off = (BAYER[((y & 3) << 2) | (x & 3)] - 7.5) * 0.7; r = clamp(r + off); g = clamp(g + off); b = clamp(b + off); }
-          out[p] = look(r, g, b);
-        }
-      }
-      return out;
-    };
-  }
-
-  function gifLZW(px, minCode) {
-    const clear = 1 << minCode, eoi = clear + 1;
-    let size = minCode + 1, next = eoi + 1, cur = 0, shift = 0;
-    const bytes = [];
-    const emit = c => { cur |= c << shift; shift += size; while (shift >= 8) { bytes.push(cur & 255); cur >>>= 8; shift -= 8; } };
-    const HS = 1 << 14, keys = new Int32Array(HS).fill(-1), vals = new Int32Array(HS);
-    emit(clear);
-    let prefix = px[0];
-    for (let i = 1; i < px.length; i++) {
-      const k = px[i], key = (prefix << 8) | k;
-      let h = Math.imul(key, 2654435761) >>> 18;
-      while (keys[h] !== -1 && keys[h] !== key) h = (h + 1) & (HS - 1);
-      if (keys[h] === key) { prefix = vals[h]; continue; }
-      emit(prefix);
-      if (next === 4096) { emit(clear); keys.fill(-1); next = eoi + 1; size = minCode + 1; }
-      else { if (next >= (1 << size)) size++; keys[h] = key; vals[h] = next++; }
-      prefix = k;
-    }
-    emit(prefix);
-    if (next >= (1 << size) && size < 12) size++;
-    emit(eoi);
-    if (shift > 0) bytes.push(cur & 255);
-    return bytes;
-  }
-  // only the rectangle that changed since the previous frame is stored; unchanged pixels inside it use the transparent index (255)
-  function encodeFrame(cur, prev, W, H) {
-    if (!prev) return { x: 0, y: 0, w: W, h: H, bytes: gifLZW(cur, 8) };
-    let x0 = W, y0 = H, x1 = -1, y1 = -1;
-    for (let y = 0, p = 0; y < H; y++) for (let x = 0; x < W; x++, p++) if (cur[p] !== prev[p]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    if (x1 < 0) return { x: 0, y: 0, w: 1, h: 1, bytes: gifLZW(Uint8Array.of(255), 8) };
-    const w = x1 - x0 + 1, h = y1 - y0 + 1, sub = new Uint8Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = (y0 + y) * W + x0 + x; sub[y * w + x] = cur[p] === prev[p] ? 255 : cur[p]; }
-    return { x: x0, y: y0, w, h, bytes: gifLZW(sub, 8) };
-  }
-  function assembleGif(W, H, pal, frames, forever) {
-    const out = [], u16 = v => [v & 255, v >> 8];
-    out.push(...[..."GIF89a"].map(c => c.charCodeAt(0)), ...u16(W), ...u16(H), 0xF7, 0, 0);
-    out.push(...pal);
-    if (forever) out.push(0x21, 0xFF, 0x0B, ...[..."NETSCAPE2.0"].map(c => c.charCodeAt(0)), 3, 1, 0, 0, 0);   // no extension = plays once
-    const parts = [Uint8Array.from(out)];
-    for (const f of frames) {
-      const head = [0x21, 0xF9, 4, 0x05, ...u16(f.delay), 255, 0, 0x2C, ...u16(f.x), ...u16(f.y), ...u16(f.w), ...u16(f.h), 0, 8];   // keep previous frame, index 255 transparent
-      const body = f.bytes, blocks = [];
-      for (let i = 0; i < body.length; i += 255) { const n = Math.min(255, body.length - i); blocks.push(n); for (let j = 0; j < n; j++) blocks.push(body[i + j]); }
-      blocks.push(0);
-      parts.push(Uint8Array.from(head), Uint8Array.from(blocks));
-    }
-    parts.push(Uint8Array.of(0x3B));
-    return new Blob(parts, { type: 'image/gif' });
-  }
-
-  async function makeGif(o, status, cancelled) {
-    const A = state.A, B = state.B;
-    const W = Math.min(o.width, A.w), H = Math.max(1, Math.round(W * A.h / A.w));
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    const tick = () => new Promise(r => setTimeout(r, 0));
-    const ease = p => p * p * (3 - 2 * p);
-    const slider = o.type === 'slider';
-    const drawB = () => { ctx.globalAlpha = 1; ctx.drawImage(A.img, 0, 0, W, H); ctx.drawImage(B.img, state.off.x * W / A.w, state.off.y * H / A.h, W * state.off.sx, H * state.off.sy); };   // A underneath: strips exposed by the shift match A
-    const pixels = isB => { ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H); if (isB) drawB(); else ctx.drawImage(A.img, 0, 0, W, H); return ctx.getImageData(0, 0, W, H).data; };
-    const fadePixels = p => { drawB(); ctx.globalAlpha = 1 - p; ctx.drawImage(A.img, 0, 0, W, H); ctx.globalAlpha = 1; return ctx.getImageData(0, 0, W, H).data; };
-
-    status('Building colour palette…'); await tick();
-    const hist = new Uint32Array(262144), step = Math.max(1, Math.floor(W * H / 700000));
-    const addHist = d => { for (let i = 0; i < d.length; i += 4 * step) hist[K6(d[i], d[i+1], d[i+2])]++; };
-    let dA, dB;
-    if (slider) { dA = pixels(false); dB = pixels(true); addHist(dA); addHist(dB); }
-    else for (const p of [0, 0.25, 0.5, 0.75, 1]) addHist(fadePixels(p));
-    const { pal, n } = buildPalette(hist, 254);
-    const quant = makeQuantizer(pal, n, o.dither, W, H);
-
-    let idxA, idxB;
-    if (slider) { status('Quantizing images…'); await tick(); idxA = quant(dA); await tick(); idxB = quant(dB); }   // quantized once, so static areas never shimmer
-
-    const nf = o.frames, seq = [];
-    for (let i = 0; i < nf; i++) seq.push(i / (nf - 1));
-    if (o.ping) for (let i = nf - 2; i >= 1; i--) seq.push(i / (nf - 1));
-    const cyc = seq.slice(), cl = cyc.length;                                   // repeat the whole animation o.repeat times
-    for (let r = 1; r < (o.repeat || 1); r++) seq.push(...cyc);
-    const base = Math.max(2, Math.round(o.delay / 10)), hold = 70;
-    const lw = Math.max(2, Math.round(W / 300)), frames = [];
-    let prev = null;
-    for (let i = 0; i < seq.length; i++) {
-      if (cancelled()) return null;
-      status(`Encoding frame ${i + 1} / ${seq.length}…`); await tick();
-      const p = ease(seq[i]); let cur;
-      if (slider) {
-        cur = new Uint8Array(W * H);
-        const x = Math.round((1 - p) * W);                                       // handle sweeps right -> left: A shrinks, B is revealed
-        for (let y = 0; y < H; y++) { const r = y * W; cur.set(idxA.subarray(r, r + x), r); cur.set(idxB.subarray(r + x, r + W), r + x); }
-        if (x > 0 && x < W) { const xs = Math.max(0, Math.round(x - lw / 2)), xe = Math.min(W, xs + lw); for (let y = 0; y < H; y++) cur.fill(254, y * W + xs, y * W + xe); }
-      } else cur = quant(fadePixels(p));
-      const f = encodeFrame(cur, prev, W, H); prev = cur;
-      const atEnd = o.hold && (i % cl === 0 || i % cl === nf - 1);
-      f.delay = base + (atEnd ? hold : 0); frames.push(f);
-    }
-    return { blob: assembleGif(W, H, pal, frames, o.loop), W, H, count: seq.length };
-  }
-
   /* ================= MP4 export (WebCodecs H.264 + a tiny built-in MP4 muxer) ================= */
   function mp4Mux(W, H, avcC, samples) {
     const cat = a => { let n = 0; for (const x of a) n += x.length; const o = new Uint8Array(n); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
@@ -756,7 +558,7 @@
         const t = { codec, width: W, height: H, bitrate, framerate: fps, avc: { format: 'avc' }, hardwareAcceleration: hw };
         try { if ((await VideoEncoder.isConfigSupported(t)).supported) { cfg = t; break search; } } catch {}
       }
-    if (!cfg) throw new Error("This browser can't encode H.264 at this size. Try a smaller width, another browser, or save a GIF.");
+    if (!cfg) throw new Error("This browser can't encode H.264 at this size. Try a smaller width or another browser.");
 
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
@@ -822,23 +624,15 @@
   let outUrl = null, gifBusy = false, gifCancel = false;
   const dlg = $('#gifDlg');
   const hasMp4 = typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined';
-  function applyFmt() {
-    const mp4 = $('#gFmt').value === 'mp4';
-    document.querySelectorAll('.gifonly').forEach(e => e.hidden = mp4);
-    document.querySelectorAll('.mp4only').forEach(e => e.hidden = !mp4);
-    $('#gPrev').hidden = true; $('#gVid').hidden = true; $('#gVid').pause(); $('#gDl').hidden = true; $('#gStatus').textContent = '';
-  }
-  $('#gFmt').addEventListener('change', applyFmt);
   function openGifDlg() {
     const A = state.A; if (!A || !state.B) return;
     $('#gType').value = state.mode === 'fade' ? 'fade' : 'slider';
     const opts = [480, 640, 800, 1024, 1600].filter(w => w < A.w);
     $('#gW').innerHTML = opts.map(w => `<option value="${w}">${w} px</option>`).join('') + `<option value="${A.w}">Original (${A.w} px)</option>`;
     $('#gW').value = String(A.w <= 1024 ? A.w : 1024);
-    const mp4opt = $('#gFmt').querySelector('option[value=mp4]');
-    mp4opt.disabled = !hasMp4; mp4opt.textContent = hasMp4 ? 'MP4 (H.264)' : 'MP4 (not supported in this browser)';
-    if (!hasMp4) $('#gFmt').value = 'gif';
-    applyFmt();
+    $('#gVid').hidden = true; $('#gVid').pause(); $('#gDl').hidden = true;
+    $('#gGo').disabled = !hasMp4;
+    $('#gStatus').textContent = hasMp4 ? '' : 'MP4 export needs a browser with WebCodecs (recent Chrome, Edge or Safari).';
     dlg.hidden = false;
   }
   function closeGifDlg() { gifCancel = true; dlg.hidden = true; $('#gVid').pause(); }
@@ -848,20 +642,18 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && !dlg.hidden) closeGifDlg(); }, true);
   $('#gGo').onclick = async () => {
     if (gifBusy) return;
-    const fmt = $('#gFmt').value;
     const o = { type: $('#gType').value, width: +$('#gW').value, frames: Math.max(8, Math.min(90, +$('#gFrames').value || 24)),
-                delay: Math.max(20, Math.min(500, +$('#gDelay').value || 60)), ping: $('#gPing').checked, hold: $('#gHold').checked, repeat: +$('#gRep').value, loop: $('#gLoop').checked,
-                dither: $('#gDither').value, quality: $('#gQual').value };
-    gifBusy = true; gifCancel = false; $('#gGo').disabled = true; $('#gPrev').hidden = true; $('#gVid').hidden = true; $('#gDl').hidden = true;
+                delay: Math.max(20, Math.min(500, +$('#gDelay').value || 60)), ping: $('#gPing').checked, hold: $('#gHold').checked,
+                repeat: Math.max(1, Math.min(10, +$('#gRep').value || 1)), quality: $('#gQual').value };
+    gifBusy = true; gifCancel = false; $('#gGo').disabled = true; $('#gVid').hidden = true; $('#gDl').hidden = true;
     try {
       const status = t => { $('#gStatus').textContent = t; };
-      const res = fmt === 'mp4' ? await makeMp4(o, status, () => gifCancel) : await makeGif(o, status, () => gifCancel);
+      const res = await makeMp4(o, status, () => gifCancel);
       if (res) {
         if (outUrl) URL.revokeObjectURL(outUrl);
         outUrl = URL.createObjectURL(res.blob);
-        if (fmt === 'mp4') { const v = $('#gVid'); v.src = outUrl; v.hidden = false; v.play().catch(() => {}); }
-        else { $('#gPrev').src = outUrl; $('#gPrev').hidden = false; }
-        $('#gDl').href = outUrl; $('#gDl').download = `image-diff-${o.type}.${fmt}`; $('#gDl').hidden = false;
+        const v = $('#gVid'); v.src = outUrl; v.hidden = false; v.play().catch(() => {});
+        $('#gDl').href = outUrl; $('#gDl').download = `image-diff-${o.type}.mp4`; $('#gDl').hidden = false;
         $('#gStatus').textContent = `Done: ${res.W}×${res.H}, ${res.count} frames, ${(res.blob.size / 1048576).toFixed(2)} MB`;
       }
     } catch (err) { $('#gStatus').textContent = 'Failed: ' + err.message; }
