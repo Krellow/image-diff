@@ -708,8 +708,18 @@
     const full = (t, ver, flags, ...c) => box(t, Uint8Array.of(ver, (flags >> 16) & 255, (flags >> 8) & 255, flags & 255), ...c);
     const TS = 1000, N = samples.length, total = samples.reduce((s, x) => s + x.dur, 0);
     const matrix = cat([u32(0x00010000), z(12), u32(0x00010000), z(12), u32(0x40000000)]);
-    const runs = []; for (const s of samples) { const l = runs[runs.length - 1]; if (l && l[1] === s.dur) l[0]++; else runs.push([1, s.dur]); }
+    // samples arrive in decode order; with B-frames their presentation times (pts) are out of order.
+    // decode times = the sorted pts, ctts = pts - dts + shift (kept >= 0), and the edit list hides the shift.
+    const order = samples.map((s, i) => i).sort((a, b) => samples[a].pts - samples[b].pts);
+    const dts = order.map(i => samples[i].pts), ddur = order.map(i => samples[i].dur);
+    const shift = Math.max(0, ...samples.map((s, i) => dts[i] - s.pts));
+    const cto = samples.map((s, i) => s.pts - dts[i] + shift);
+    const rle = vals => { const r = []; for (const v of vals) { const l = r[r.length - 1]; if (l && l[1] === v) l[0]++; else r.push([1, v]); } return r; };
+    const runs = rle(ddur);
     const stts = full('stts', 0, 0, u32(runs.length), ...runs.map(r => cat([u32(r[0]), u32(r[1])])));
+    const cruns = rle(cto);
+    const ctts = cto.some(v => v) ? full('ctts', 0, 0, u32(cruns.length), ...cruns.map(r => cat([u32(r[0]), u32(r[1])]))) : z(0);
+    const edts = box('edts', full('elst', 0, 0, u32(1), u32(total), u32(shift), u32(0x00010000)));
     const syncs = []; samples.forEach((s, i) => { if (s.key) syncs.push(i + 1); });
     const stss = full('stss', 0, 0, u32(syncs.length), ...syncs.map(u32));
     const stsc = full('stsc', 0, 0, u32(1), u32(1), u32(N), u32(1));
@@ -717,11 +727,11 @@
     const avc1 = box('avc1', z(6), u16(1), z(16), u16(W), u16(H), u32(0x00480000), u32(0x00480000), z(4), u16(1), z(32), u16(0x18), u16(0xFFFF), box('avcC', avcC));
     const stsd = full('stsd', 0, 0, u32(1), avc1);
     const moovAt = off => {
-      const stbl = box('stbl', stsd, stts, stss, stsc, stsz, full('stco', 0, 0, u32(1), u32(off)));
+      const stbl = box('stbl', stsd, stts, ctts, stss, stsc, stsz, full('stco', 0, 0, u32(1), u32(off)));
       const minf = box('minf', full('vmhd', 0, 1, z(8)), box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))), stbl);
       const mdia = box('mdia', full('mdhd', 0, 0, u32(0), u32(0), u32(TS), u32(total), u16(0x55C4), u16(0)),
                        full('hdlr', 0, 0, u32(0), s4('vide'), z(12), s4('VideoHandler'), z(1)), minf);
-      const trak = box('trak', full('tkhd', 0, 3, u32(0), u32(0), u32(1), u32(0), u32(total), z(8), u16(0), u16(0), u16(0), u16(0), matrix, u32(W << 16), u32(H << 16)), mdia);
+      const trak = box('trak', full('tkhd', 0, 3, u32(0), u32(0), u32(1), u32(0), u32(total), z(8), u16(0), u16(0), u16(0), u16(0), matrix, u32(W << 16), u32(H << 16)), edts, mdia);
       return box('moov', full('mvhd', 0, 0, u32(0), u32(0), u32(TS), u32(total), u32(0x00010000), u16(0x0100), z(10), matrix, z(24), u32(2)), trak);
     };
     const ftyp = box('ftyp', s4('isom'), u32(512), s4('isom'), s4('iso2'), s4('avc1'), s4('mp41'));
@@ -740,10 +750,12 @@
     const bitrate = Math.max(3e5, Math.min(4e7, Math.round(W * H * fps * { good: 0.1, high: 0.2, max: 0.4 }[o.quality])));
     const lvl = W * H <= 1920 * 1088 ? '28' : '33';                              // H.264 level 4.0 / 5.1
     let cfg = null;
-    for (const codec of ['avc1.6400' + lvl, 'avc1.4d00' + lvl, 'avc1.4200' + lvl]) {
-      const t = { codec, width: W, height: H, bitrate, framerate: fps, avc: { format: 'avc' } };
-      try { if ((await VideoEncoder.isConfigSupported(t)).supported) { cfg = t; break; } } catch {}
-    }
+    // software (OpenH264) first: it never emits B-frames and writes a clean header; some hardware encoders don't
+    search: for (const hw of ['prefer-software', 'no-preference'])
+      for (const codec of ['avc1.6400' + lvl, 'avc1.4d00' + lvl, 'avc1.4200' + lvl]) {
+        const t = { codec, width: W, height: H, bitrate, framerate: fps, avc: { format: 'avc' }, hardwareAcceleration: hw };
+        try { if ((await VideoEncoder.isConfigSupported(t)).supported) { cfg = t; break search; } } catch {}
+      }
     if (!cfg) throw new Error("This browser can't encode H.264 at this size. Try a smaller width, another browser, or save a GIF.");
 
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -765,7 +777,7 @@
     const chunks = []; let desc = null, err = null;
     const enc = new VideoEncoder({
       output: (chunk, meta) => { if (meta && meta.decoderConfig && meta.decoderConfig.description) desc = new Uint8Array(meta.decoderConfig.description);
-                                 const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); chunks.push({ data: d, key: chunk.type === 'key' }); },
+                                 const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); chunks.push({ data: d, key: chunk.type === 'key', pts: Math.round(chunk.timestamp / 1000) }); },
       error: e => { err = e; }
     });
     enc.configure(cfg);
@@ -786,8 +798,24 @@
     if (err) throw err;
     if (!desc) throw new Error('The encoder returned no H.264 configuration.');
     if (chunks.length !== durs.length) throw new Error(`Encoder returned ${chunks.length} of ${durs.length} frames.`);
-    const samples = chunks.map((c, i) => ({ data: c.data, key: c.key, dur: durs[i] }));
-    return { blob: mp4Mux(W, H, desc, samples), W, H, count: seq.length };
+    const durAt = new Map(); { let t = 0; for (const d of durs) { durAt.set(t, d); t += d; } }
+    const samples = chunks.map(c => ({ data: c.data, key: c.key, pts: c.pts, dur: durAt.get(c.pts) ?? o.delay }));
+    return { blob: mp4Mux(W, H, avcConfig(desc, chunks), samples), W, H, count: seq.length };
+  }
+  // Some hardware encoders return a malformed avcC (e.g. a doubled NAL header byte in the SPS), which WhatsApp rejects.
+  // When the first keyframe carries SPS/PPS in-band, build the avcC from those instead.
+  function avcConfig(desc, chunks) {
+    const key = chunks.find(c => c.key), sps = [], pps = [];
+    if (key) for (let p = 0, d = key.data; p + 4 < d.length; ) {
+      const len = ((d[p] << 24) | (d[p+1] << 16) | (d[p+2] << 8) | d[p+3]) >>> 0, t = d[p+4] & 31;
+      if (len < 1 || p + 4 + len > d.length) break;
+      if (t === 7) sps.push(d.slice(p + 4, p + 4 + len)); else if (t === 8) pps.push(d.slice(p + 4, p + 4 + len));
+      p += 4 + len;
+    }
+    if (!sps.length || !pps.length) { const c = new Uint8Array(desc); c[4] |= 0xFC; c[5] |= 0xE0; return c; }   // reserved bits must be 1
+    const s = sps[0], p = pps[0], out = [1, s[1], s[2], s[3], 0xFF, 0xE1, s.length >> 8, s.length & 255, ...s, 1, p.length >> 8, p.length & 255, ...p];
+    if ([100, 110, 122, 144].includes(s[1])) out.push(0xFD, 0xF8, 0xF8, 0);   // high-profile extension: 4:2:0, 8-bit, no SPS ext
+    return Uint8Array.from(out);
   }
 
   // ---- dialog wiring ----
